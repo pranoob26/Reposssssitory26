@@ -1,0 +1,9 @@
+Isso-session ailab sS0.start.url= https://rebit.awsapps.com/start
+ssh.region = ap-south-1
+sso registration scopes = sse:accountiaccess
+[profile bedrock-vault camera tracker-BedrockLabAccess-VCT- Dev]
+sSe session = ailal
+sse account id = 124727572053
+sse. role name - BedrockLabAccess-vault camera tracker-BedrockLabAccess-VCT-
+Dev
+region = ap-south-1
