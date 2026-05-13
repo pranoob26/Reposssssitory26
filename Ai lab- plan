@@ -1,0 +1,56 @@
+Project Blueprint: Real-Time Camera Monitoring System (CMS)
+Architecture Style: On-Demand WebRTC Streaming with Event-Driven Status Mapping Primary Goal: Sub-second latency for 100+ cameras with zero wasted server resources.
+1E 1. High-Level Technology Stack
+• Frontend: Angular (Map-centric UI), Leaflet.js, WebRTC Native API.
+• Orchestrator: Spring Boot (Java) - The "Brain" that manages processes.
+• Media Server: MediaMTX - The high-performance relay for WebRTC/HLS.
+• Video Engine: FFmpeg - Used in "Stream Copy" mode (Low CPU).
+• Event Pipeline: Kafka + WebSockets - For real-time
+map updates.
+2. The User Journey (Step-by-Step)
+Step 1: The "Digital Map" Initialization
+The manager opens the dashboard. The system must feel alive before any video is even requested.
+• Process: Angular calls the Spring Boot APl to get the camera registry.
+• Example:
+• System: Fetches ('id": "CHI_01", "name": "Chicago-Main-Kitchen", "coords":
+(41.8,-87.61).
+• Journey: The manager sees 100 pins drop onto the map. The markers are
+Green because the background "Event Pipeline" (Kafka) has confirmed these cameras are responding to pings.
+Step 2: The "On-Demand" Request
+The manager clicks a camera marker in Chicago to see the lunch rush.
+• Process: Angular sends a request to Spring Boot: POST /api/stream/start/CHI_01.
+• The Logic: Spring Boot checks the MediaMTX API. If the stream is not yet live, it looks up the private IP rtsp://10.0.4.55 in the database.
+
+• Journey: The manager sees a "Connecting... spinner for about 1 second.
+Step 3: Opening the "Digital Pipe" (FFmpeg → MediaMTX)
+The system creates a bridge between the private restaurant network and the cloud.
+• Process: Spring Boot launches a background FEmpeg process.
+• The Command: ffmpeg -i rtsp://10.0.4.55-c copy -frtsp
+rtsp://ocalhost:8554/CHI_01
+• Example: FFmpeg "re-wraps" the video. It doesn't change the pixels; it just moves the data into MediaMTX. No files are written to the hard drive; it stays in RAM.
+• Journey: The server CPU remains low (0.5%) even though a high-def stream is now flowing.
+Step 4: The "Sub-Second" Playback
+MediaMT takes the incoming feed and offers it as a WebRTC stream.
+• Process: Spring Boot returns a WebRTC URL to Angular. Angular's player connects to MediaMTX via UDP.
+• Journey: The manager sees the kitchen. When a chef moves his hand, the manager sees it less than 500ms later. This is "True Live" video.
+Step 5: Resource Cleanup (The Reaper)
+The manager closes the tab or switches to a different restaurant.
+• Process: Every 60 seconds, Spring Boot asks MediaMTX: "How many viewers for
+CHI 012*
+• Action: MediaMTX responds: 0 readers. Spring Boot immediately kills the FFmpeg process for CHI_01.
+• Journey: The camera stops tending data over the internet, saving the restaurant's bandwidth and the server's costs.
+- 3. Component Breakdowns
+A. Backend (Spring Boot Orchestrator)
+• Role: The Valet, It manages the lifecycle of streams.
+
+• Key Function: StreamManagerService handles a Map<String, Process> to ensure we don't start the same camera twice.
+• API Endpoint: /api/stream/status/(id) (Checks if a stream is already running).
+B. Media Server (MediaMTX)
+• Role: The Smart Switchboard.
+• Key Function: It accepts a single RTSP input and provides WebRTC for browsers and HLS for mobile fallbacks automatically.
+• Efficiency: Operates entirely in Memory (RAM). Zero Disk I/O.
+C. Frontend (Angular Dashboard)
+• Role: The Command Center.
+• Key Function: Uses Leaflet.js for the map and a custom WebRTC Component for playback.
+• Sync Logic: Listens to a WebSocket topic /topic/camera-status to change marker colors instantly if a camera goes offline at the source.
+
